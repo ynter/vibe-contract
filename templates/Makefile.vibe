@@ -1,0 +1,44 @@
+# Makefile.vibe —— 契约门禁统一入口（本地与 CI 同一条命令，杜绝"我本地能跑"）
+# 用法：把本文件改名为 Makefile（或 include 进现有 Makefile），然后：
+#   make verify       完整预检（= lint + typecheck + test + coverage + 契约一致性），与 CI 一致
+#   make verify-fast  仅本地低成本检查（commit 前）
+#   make contract     只跑契约一致性
+#   make task-start   声明本会话任务范围（多会话并行前置动作）
+#   make task-end     清除任务声明
+#   make hooks-install 安装钩子与 PreToolUse 配置提示
+
+COVERAGE ?= 80
+TASK ?=
+
+.PHONY: verify verify-fast contract deps hooks-install task-start task-end
+
+verify:
+	@echo "==> 本地预检（与 CI 同命令）"
+	@scripts/vibe-guard.sh verify
+
+verify-fast:
+	@echo "==> 快速预检（commit 前）"
+	@scripts/vibe-guard.sh verify-fast
+
+contract:
+	@scripts/vibe-guard.sh contract
+
+deps:
+	@scripts/vibe-guard.sh deps
+
+# 声明本会话任务范围：make task-start TASK=DESIGN/TASK-001-login
+task-start:
+	@test -n "$(TASK)" || (echo "需要 TASK= 参数，例：make task-start TASK=DESIGN/TASK-001-login" && exit 1)
+	@mkdir -p .vibe
+	@echo "$(TASK)" > .vibe/.current-task
+	@echo "已声明本会话任务范围：$(TASK)（PreToolUse 的 R3 规则据此拦截跨任务写入）"
+
+task-end:
+	@rm -f .vibe/.current-task
+	@echo "已清除任务声明"
+
+hooks-install:
+	@command -v lefthook >/dev/null 2>&1 && lefthook install || echo "未装 lefthook，请手动把 templates/hooks/lefthook.yml 的钩子装进 .git/hooks/"
+	@echo "PreToolUse 硬拦截：把 templates/hooks/pre-tool-use.sh 复制到 .vibe/hooks/pre-tool-use.sh，"
+	@echo "并在 .claude/settings.json 的 hooks.PreToolUse 中注册（见 README 快速开始第 3 步）。"
+	@echo "注意：hooks 默认 disabled，必须显式启用。"

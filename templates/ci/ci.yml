@@ -1,0 +1,52 @@
+# .github/workflows/ci.yml —— 确定性门禁（CI 层跑完整集合）
+# 对应 TESTING.md 第 5 节：覆盖率低于阈值 → CI 失败 → 禁止合并
+# 对应 PROJECT.md 红线 6：CI 不通过不允许合并，任何人不得绕过
+# 注意：门禁必须确定性。不要用 LLM 打分做 gate —— 分数会在两次运行间漂移。
+name: vibe-guard
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup toolchain
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.19
+
+      - name: Install deps (locked)
+        run: npm ci --ignore-scripts   # 必须用 lockfile，不许 latest（对应 PITFALLS 破坏性改动类）
+
+      - name: 契约一致性门禁
+        run: scripts/vibe-guard.sh contract
+
+      - name: 依赖登记门禁
+        run: scripts/vibe-guard.sh deps
+
+      - name: 受保护路径 / 里程碑文档门禁
+        run: scripts/vibe-guard.sh hook pre-commit
+
+      - name: 测试 + 覆盖率门禁
+        run: scripts/vibe-guard.sh hook pre-push
+        env:
+          VIBE_COVERAGE_THRESHOLD: "80"
+
+      # 门禁本身就是需要维护的代码：配置变更与其他变更一样需要评审（ADR）
+      - name: 门禁配置变更需 ADR
+        if: contains(github.event.pull_request.files.*.filename, 'scripts/vibe-guard.sh') || contains(github.event.pull_request.files.*.filename, '.github/workflows/ci.yml')
+        run: |
+          if ! git diff --name-only origin/main...HEAD | grep -q '^DECISIONS\.md$'; then
+            echo "::error::门禁脚本或 CI 配置变更未伴随 DECISIONS.md 的 ADR（TESTING.md 第 5 节：豁免须写 ADR）"
+            exit 1
+          fi

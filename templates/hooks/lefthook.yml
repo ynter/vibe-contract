@@ -1,0 +1,24 @@
+# lefthook.yml —— 本地 Git 钩子（契约门禁的本地层）
+# 设计：CI 执行完整集合；Git 钩子把"低成本可发现"的缺陷挡在本地（对应 TESTING.md 第 5 节）
+# 安装：lefthook install   （或 cp 到 .git/hooks/ 并 chmod +x）
+# 关键原则：钩子必须能 fail closed —— 门禁脚本缺失时按"不通过"处理，不按"放行"处理。
+
+pre-commit:
+  parallel: false
+  commands:
+    vibe-guard:
+      run: scripts/vibe-guard.sh hook pre-commit
+      fail_text: >
+        Vibe Contract 门禁未通过（依赖登记 / 受保护路径 ADR / 契约一致性 / 里程碑文档）。
+        修复后重试；确需豁免请按 TESTING.md 第 5 节写 ADR，不得口头豁免。
+    whitespace:
+      run: git diff --cached --check
+      fail_text: "存在空白错误（trailing whitespace / 空文件行）"
+
+pre-push:
+  commands:
+    vibe-verify:
+      run: scripts/vibe-guard.sh hook pre-push
+      fail_text: >
+        测试或覆盖率门禁未通过，禁止推送（TESTING.md 第 2、5 节）。
+        本地先跑 `make verify` 复现。
