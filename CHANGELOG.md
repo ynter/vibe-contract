@@ -13,6 +13,16 @@
   默认引导询问、非交互默认开启，消除"钩子默认 disabled"这一最易踩的坑。
 - 安装器新增 `--no-hooks` / `-NoHooks` 显式跳过；已存在 settings.json 时**智能合并**
   `hooks.PreToolUse` 并保留原有配置（需 `jq` 或 `python3`，缺则提示手动合并）。
+- 文档与脚本口径统一：`SECURITY.md`、`templates/TESTING.md`、`Makefile.vibe`、
+  `pre-tool-use.sh` 中"钩子默认 disabled"的旧表述全部改为"安装器默认开启"。
+
+### 修复
+- **CI exit 126**：`.github/workflows/self-test.yml` 与 `templates/ci/ci.yml` 中脚本改为
+  `bash scripts/...` 调用（不再依赖可执行位，规避 zip/Windows 丢 `+x` 导致的 126），
+  并给脚本补 `+x` 可执行位；`Makefile.vibe` 的 `verify` / `verify-fast` / `contract` /
+  `deps` 四条 `vibe-guard.sh` 调用同样加 `bash` 前缀。
+- **Node 20 废弃警告**：`actions/checkout@v4` 升级为 `@v5`，消除
+  "Node.js 20 is deprecated" 警告。
 
 ### 计划中
 - 真实可跑的样板项目（含真测试 + 真覆盖率），替换当前 `examples/` 的文档级示例

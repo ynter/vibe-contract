@@ -26,7 +26,7 @@ jobs:
   self-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Shell 脚本语法检查（bash -n）
         run: |
@@ -83,4 +83,4 @@ jobs:
             || echo "::warning::未检出桩标记：若已填真校验，请确认第 3 步已移除 continue-on-error"
 
       - name: guard-check（桩→真校验一致性断言）
-        run: scripts/vibe-guard.sh guard-check
+        run: bash scripts/vibe-guard.sh guard-check

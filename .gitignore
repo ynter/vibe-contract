@@ -1,0 +1,71 @@
+# ============================================================
+#  Vibe Contract — .gitignore
+#  原则：模板 / 脚本 / 契约正文要提交；本地配置、运行状态、密钥不提交
+# ============================================================
+
+# ---------- 本地 harness 配置（含个人路径/密钥，切勿提交） ----------
+# init --enable-hooks 生成，属每台机器各自的本地配置
+.claude/settings.json
+.claude/settings.local.json
+# 其它 agent harness 的本地配置
+.cursor/
+.windsurf/
+
+# ---------- Vibe Contract 运行态（不入库，契约正文除外） ----------
+# 门禁本地状态 / 缓存 / 运行日志
+.vibe/state/
+.vibe/cache/
+.vibe/*.log
+# 抓取/构建产物（若示例项目产生）
+.kb/
+*.vector.json
+
+# ---------- 环境变量与密钥 ----------
+.env
+.env.*
+!.env.example
+
+# ---------- 依赖 / 构建产物 ----------
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+target/
+dist/
+build/
+
+# ---------- 覆盖率 / 测试报告（由 CI 生成，不提交） ----------
+coverage/
+.coverage
+htmlcov/
+*.lcov
+pytest-cache/
+.pytest_cache/
+
+# ---------- 日志与临时文件 ----------
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 编辑器 / IDE ----------
+.idea/
+.vscode/*
+!.vscode/settings.json.example
+*.iml
+
+# ---------- 压缩包（避免把发布包自身提交回去） ----------
+*.zip
+*.tar.gz
+
+# ============================================================
+#  注意：以下文件【应当提交】，勿加入忽略——
+#    templates/**            契约模板（唯一真源）
+#    scripts/**  init.sh  init.ps1   门禁与安装器
+#    .github/workflows/**   仓库自检 CI
+#    .vibe/hooks/pre-tool-use.sh     钩子脚本（不含 state/）
+#    SPEC.md / AGENTS.md / ARCHITECTURE.md / DECISIONS.md 等契约正文
+# ============================================================

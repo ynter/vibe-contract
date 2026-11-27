@@ -18,7 +18,7 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup toolchain
         uses: actions/setup-node@v4
@@ -29,16 +29,16 @@ jobs:
         run: npm ci --ignore-scripts   # 必须用 lockfile，不许 latest（对应 PITFALLS 破坏性改动类）
 
       - name: 契约一致性门禁
-        run: scripts/vibe-guard.sh contract
+        run: bash scripts/vibe-guard.sh contract
 
       - name: 依赖登记门禁
-        run: scripts/vibe-guard.sh deps
+        run: bash scripts/vibe-guard.sh deps
 
       - name: 受保护路径 / 里程碑文档门禁
-        run: scripts/vibe-guard.sh hook pre-commit
+        run: bash scripts/vibe-guard.sh hook pre-commit
 
       - name: 测试 + 覆盖率门禁
-        run: scripts/vibe-guard.sh hook pre-push
+        run: bash scripts/vibe-guard.sh hook pre-push
         env:
           VIBE_COVERAGE_THRESHOLD: "80"
 

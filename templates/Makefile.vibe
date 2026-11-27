@@ -14,17 +14,17 @@ TASK ?=
 
 verify:
 	@echo "==> 本地预检（与 CI 同命令）"
-	@scripts/vibe-guard.sh verify
+	@bash scripts/vibe-guard.sh verify
 
 verify-fast:
 	@echo "==> 快速预检（commit 前）"
-	@scripts/vibe-guard.sh verify-fast
+	@bash scripts/vibe-guard.sh verify-fast
 
 contract:
-	@scripts/vibe-guard.sh contract
+	@bash scripts/vibe-guard.sh contract
 
 deps:
-	@scripts/vibe-guard.sh deps
+	@bash scripts/vibe-guard.sh deps
 
 # 声明本会话任务范围：make task-start TASK=DESIGN/TASK-001-login
 task-start:
