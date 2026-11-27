@@ -25,7 +25,7 @@ Vibe Contract 的 PreToolUse 钩子与 `vibe-guard.sh` 是**快速护栏，不�
 - 它们降低 AI 误操作概率，但可被绕过（例如直接改脚本、关闭钩子、在钩子
   未覆盖的路径操作）。
 - 真正不能破的约束，必须在 **CI / 服务端权限 / 沙箱** 层面复核，不能只靠本地钩子。
-- 钩子默认 disabled，未显式启用时**不提供任何拦截**。
+- 安装器 `init --enable-hooks`（PS：`-EnableHooks`）默认把 PreToolUse 写入 `.claude/settings.json` 开启；仅 `--no-hooks` / `-NoHooks` 保持 disabled，此时**不提供任何拦截**，且需重开会话后才生效。
 
 ## 已知不覆盖
 

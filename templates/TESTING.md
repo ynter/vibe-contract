@@ -69,7 +69,7 @@ scripts/project-verify.sh 80
   - R4 AI 不得自写 PITFALLS.md
   - R5 改 ARCHITECTURE.md 需 ADR
   - R6 新增依赖需登记
-  - **默认 disabled**，必须在 harness 配置里显式启用（见 README 快速开始第 3 步）
+  - 安装器 `init --enable-hooks`（PS：`-EnableHooks`）**默认开启**：自动写入 `.claude/settings.json` 的 `PreToolUse`；仅 `--no-hooks` / `-NoHooks` 保持 disabled（见 README 快速开始第 3 步），重开会话后生效
 - **CI 配置**：`templates/ci/ci.yml`（GitHub Actions；其他 CI 需自行移植）
 - **合并保护**：仓库设置中开启 "Require status checks to pass before merging"
 - **豁免流程**：如确需临时豁免，**必须写 ADR 说明原因与清理计划**（`DECISIONS.md` 强制规则 5），不得口头豁免

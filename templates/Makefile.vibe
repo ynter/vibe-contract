@@ -41,4 +41,4 @@ hooks-install:
 	@command -v lefthook >/dev/null 2>&1 && lefthook install || echo "未装 lefthook，请手动把 templates/hooks/lefthook.yml 的钩子装进 .git/hooks/"
 	@echo "PreToolUse 硬拦截：把 templates/hooks/pre-tool-use.sh 复制到 .vibe/hooks/pre-tool-use.sh，"
 	@echo "并在 .claude/settings.json 的 hooks.PreToolUse 中注册（见 README 快速开始第 3 步）。"
-	@echo "注意：hooks 默认 disabled，必须显式启用。"
+	@echo "提示：init.sh --enable-hooks / init.ps1 -EnableHooks 已默认把 PreToolUse 写入 .claude/settings.json；"

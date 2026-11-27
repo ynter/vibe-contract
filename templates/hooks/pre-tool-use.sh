@@ -28,7 +28,7 @@
 #       }]
 #     }
 #   }
-# 注意：钩子默认 disabled，必须在配置里显式启用（见 README 快速开始第 3 步）。
+# 注意：init.sh --enable-hooks / init.ps1 -EnableHooks 默认把 PreToolUse 写入 .claude/settings.json 开启；仅 --no-hooks 保持 disabled。
 
 set -euo pipefail
 

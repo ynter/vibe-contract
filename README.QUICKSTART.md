@@ -28,14 +28,16 @@ mkdir myproj && cd myproj && git init
 cp -r /path/to/vibe-contract .
 
 # macOS / Linux：
-bash vibe-contract/init.sh
+bash vibe-contract/init.sh --enable-hooks
 
 # Windows（PowerShell，已真机验证）：
-# powershell -ExecutionPolicy Bypass -File vibe-contract\init.ps1
-# Windows（装了 Git Bash）也可：bash vibe-contract/init.sh
+# powershell -ExecutionPolicy Bypass -File vibe-contract\init.ps1 -EnableHooks
+# Windows（装了 Git Bash）也可：bash vibe-contract/init.sh --enable-hooks
 ```
 
-一条命令自动完成：`git init`（幂等）→ 装 `scripts/vibe-guard.sh`、`.vibe/hooks/`、`Makefile`、`.github/workflows/ci.yml` → `chmod +x` → 跑首次自检。
+一条命令自动完成：`git init`（幂等）→ 装 `scripts/vibe-guard.sh`、`.vibe/hooks/`、`Makefile`、`.github/workflows/ci.yml` → **写入 `.claude/settings.json` 开启 PreToolUse 钩子** → `chmod +x` → 跑首次自检。
+
+> 不想自动开钩子就去掉 `--enable-hooks`（默认会引导询问），或用 `--no-hooks` / `-NoHooks` 显式跳过。
 
 > ⚠️ **首次自检预期 fail-closed 非零退出**（`project-verify.sh` 还是桩），这是设计如此，不是出错——填好真实测试命令后才会转为真校验。
 
@@ -78,24 +80,32 @@ awk -v c="$COV" -v t="$THRESHOLD" 'BEGIN{exit !(c>=t)}' || exit 1
 
 ### ④ 装钩子 + 启用 PreToolUse（1 分钟）
 
+> ✅ 走「方式一 `--enable-hooks`」的话，这一步**已经自动完成**了，可跳过。下面是手动模式才需要的：
+
 ```bash
 npx lefthook install    # 或 pip install lefthook / brew install lefthook
 ```
 
-`.claude/settings.json`（其他 harness 见主 README 适配表）：
+最省事：直接复制仓库自带的 settings 模板（已含 PreToolUse 注册）：
+
+```bash
+cp /path/to/vibe-contract/templates/settings.claude.json .claude/settings.json
+```
+
+或手写 `.claude/settings.json`（其他 harness 见主 README 适配表）：
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "Bash|Write|Edit|MultiEdit",
-      "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.vibe/hooks/pre-tool-use.sh"}]
+      "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+      "hooks": [{"type": "command", "command": "bash .vibe/hooks/pre-tool-use.sh", "timeout": 10}]
     }]
   }
 }
 ```
 
-> ⚠️ **钩子默认 disabled**，必须显式启用——不写这段配置等于没装门禁。
+> ⚠️ 不写这段配置等于没装门禁。一键安装已替你写好；手动模式请务必补上，重开会话后生效。
 
 ## ✅ 验证门禁真的生效（30 秒）
 

@@ -8,7 +8,7 @@
    `scripts/`、`hooks/` 是“模板源”。对模板的**结构性改动**（改章节、改条款、
    改门禁语义）必须先写 ADR（`DECISIONS.md`），再改文档，最后改代码——
    与本项目的核心规则一致：契约变更先写 ADR → 再改 ARCHITECTURE → 最后改代码。
-2. **钩子默认 disabled**：改了 `templates/hooks/` 下的脚本，需保证
+2. **钩子由安装器默认开启**：`init.sh --enable-hooks` / `init.ps1 -EnableHooks` 会写入 `.claude/settings.json` 开启 PreToolUse（仅 `--no-hooks` 才关闭）。改了 `templates/hooks/` 下的脚本，需保证
    `bash -n` 通过，且在 fail-closed 语义下“命令缺失=拦住”不被破坏。
 3. **门禁只做机器可判定**：不要用 LLM 打分当 gate；新增红线要配一个
    “以非零状态退出”的命令。

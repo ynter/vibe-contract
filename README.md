@@ -42,15 +42,25 @@ Vibe Contract 解决的是 Vibe Coding 最致命的失败模式——**语义漂
 mkdir myproj && cd myproj && git init
 cp -r /path/to/vibe-contract .
 
-# 2. 一条命令装门禁 + 首次自检（macOS / Linux）
-bash vibe-contract/init.sh
+# 2. 一条命令装门禁 + 开启钩子 + 首次自检（macOS / Linux）
+bash vibe-contract/init.sh --enable-hooks
 
 # Windows（PowerShell）：
-# powershell -ExecutionPolicy Bypass -File vibe-contract\init.ps1
-# Windows（装了 Git Bash）也可：bash vibe-contract/init.sh
+# powershell -ExecutionPolicy Bypass -File vibe-contract\init.ps1 -EnableHooks
+# Windows（装了 Git Bash）也可：bash vibe-contract/init.sh --enable-hooks
 ```
 
-`init.sh` 会自动：`git init`（幂等）→ 装 `scripts/vibe-guard.sh`、`.vibe/hooks/`、`Makefile`、`.github/workflows/ci.yml` → `chmod +x` → 跑 `make verify-fast`。**首次自检预期 fail-closed 非零退出**（桩未填实），这是设计如此，不是出错。
+`init.sh` 会自动：`git init`（幂等）→ 装 `scripts/vibe-guard.sh`、`.vibe/hooks/`、`Makefile`、`.github/workflows/ci.yml` → **写入 `.claude/settings.json` 开启 PreToolUse 钩子** → `chmod +x` → 跑 `make verify-fast`。**首次自检预期 fail-closed 非零退出**（桩未填实），这是设计如此，不是出错。
+
+**钩子开关三选一**（默认会引导询问，非交互环境默认开启）：
+
+| 参数 | 行为 |
+|---|---|
+| （默认 / 无参数） | 安装后**引导询问**是否写入钩子；非交互环境默认写入 |
+| `--enable-hooks`（PS：`-EnableHooks`） | **一步到位**：非交互地写入 `.claude/settings.json` 开启 PreToolUse |
+| `--no-hooks`（PS：`-NoHooks`） | 只装脚本，不碰 settings.json，钩子保持 disabled |
+
+> 已存在 `.claude/settings.json` 时会**智能合并** `hooks.PreToolUse`、保留你原有配置（需 `jq` 或 `python3`，缺则提示手动合并）。
 
 ### 方式二：发提示词让 AI 落地契约
 
@@ -71,9 +81,9 @@ make verify-fast   # 预期 fail-closed
 |---|---|---|
 | `VIBE_COVERAGE_THRESHOLD` | 覆盖率门禁阈值（%） | `80` |
 | `VIBE_PROTECTED_PATHS` | 受保护路径（改动需 ADR） | `src/auth/ src/crypto/ src/security/` |
-| `VIBE_HOOKS_ENABLED` | 启用 PreToolUse 硬拦截 | `0`（默认 disabled，需显式开启） |
+| `VIBE_HOOKS_ENABLED` | 启用 PreToolUse 硬拦截 | `1`（`--enable-hooks` 写入 settings 后自动生效） |
 
-> 钩子默认 **disabled**，不写 `.claude/settings.json` 的 `PreToolUse` 配置等于没装门禁——这是最容易踩的坑。
+> ✅ **钩子不再默认 disabled**：`init.sh --enable-hooks` / `init.ps1 -EnableHooks` 会在安装时把 `PreToolUse` 写进 `.claude/settings.json`，一步到位。只有显式 `--no-hooks` 才保持关闭。不写这段配置等于没装门禁——现在这一步已由安装器自动完成。重开 Claude Code 会话后钩子生效。
 
 ## 📡 门禁一览
 

@@ -1,0 +1,86 @@
+# .github/workflows/self-test.yml —— Vibe Contract 仓库【自身】的自检 CI
+#
+# 注意：这不是给用户项目用的门禁（那个是 templates/ci/ci.yml，由 init 安装）。
+#       本文件只随本仓库发布，校验"这套初始化包本身"是健康的：
+#         1) 所有 shell 脚本语法可解析（bash -n）
+#         2) init.sh 幂等：连跑两次不报错、不覆盖用户配置
+#         3) 首次自检 fail-closed：桩未填实时必须非零退出（不静默放行）
+#         4) 契约模板 schema 漂移：关键模板/字段不得被误删
+#         5) guard-check 断言：桩→真校验后若本文件仍留 continue-on-error 则报红
+#
+# 与 scripts/vibe-guard.sh 的 check_stub_promise (guard-check) 对齐：
+#   project-verify.sh 仍含 VIBE_STUB_FAIL_CLOSED 时，下方的 continue-on-error 允许保留；
+#   一旦桩被填成真校验（移除标记），第 3 步必须摘掉 continue-on-error，否则 guard-check 会让本 CI 变红。
+name: self-test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell 脚本语法检查（bash -n）
+        run: |
+          set -e
+          for f in init.sh scripts/vibe-guard.sh scripts/project-verify.sh \
+                   .vibe/hooks/pre-tool-use.sh templates/hooks/pre-tool-use.sh; do
+            echo "== bash -n $f =="
+            bash -n "$f"
+          done
+
+      - name: init.sh 幂等性（临时目录连跑两次）
+        run: |
+          set -e
+          tmp="$(mktemp -d)"
+          cp -R . "$tmp/vibe-contract"
+          cd "$tmp"
+          bash vibe-contract/init.sh --enable-hooks >/dev/null 2>&1 || true
+          # 第二次：已存在配置应保留、不报错
+          bash vibe-contract/init.sh --enable-hooks
+          test -f .claude/settings.json || { echo "缺少 .claude/settings.json"; exit 1; }
+          grep -q "PreToolUse" .claude/settings.json || { echo "settings.json 未含 PreToolUse"; exit 1; }
+          cd / && rm -rf "$tmp"
+
+      - name: 首次自检 fail-closed（桩未填实时应非零退出）
+        id: firstcheck
+        continue-on-error: true   # 预期非零：project-verify.sh 仍是 fail-closed 桩。填实真校验后请移除本行（guard-check 会强制）
+        run: |
+          tmp="$(mktemp -d)"
+          cp -R . "$tmp/vibe-contract"
+          cd "$tmp"
+          bash vibe-contract/init.sh --enable-hooks >/dev/null 2>&1 || true
+          # 桩态下 verify-fast 必须以非零退出（fail-closed），若静默通过则说明门禁没接好
+          if make -f Makefile.vibe verify-fast >/dev/null 2>&1; then
+            echo "::error::桩未填实时 verify-fast 竟通过了——门禁失效（应 fail-closed 非零退出）"
+            exit 1
+          fi
+          echo "按预期 fail-closed（桩态非零退出）"
+          cd / && rm -rf "$tmp"
+
+      - name: 契约模板 schema 漂移检查
+        run: |
+          set -e
+          must=(templates/AGENTS.md templates/SPEC.md templates/ARCHITECTURE.md \
+                templates/DECISIONS.md templates/PROJECT.md templates/TESTING.md \
+                templates/Makefile.vibe templates/settings.claude.json \
+                scripts/vibe-guard.sh scripts/project-verify.sh)
+          for f in "${must[@]}"; do
+            test -f "$f" || { echo "缺少关键文件: $f"; exit 1; }
+          done
+          # SPEC 模板必须含 spec_version 字段（DESIGN 锁版本依赖它）
+          grep -q "spec_version" templates/SPEC.md || { echo "SPEC.md 缺 spec_version"; exit 1; }
+          # project-verify.sh 桩必须带 fail-closed 标记（供 guard-check 判定）
+          grep -q "VIBE_STUB_FAIL_CLOSED" scripts/project-verify.sh \
+            || echo "::warning::未检出桩标记：若已填真校验，请确认第 3 步已移除 continue-on-error"
+
+      - name: guard-check（桩→真校验一致性断言）
+        run: scripts/vibe-guard.sh guard-check

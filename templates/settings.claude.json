@@ -1,0 +1,17 @@
+{
+  "_comment": "Vibe Contract —— PreToolUse 硬门禁注册。由 init.sh/init.ps1 --enable-hooks 写入。 matcher 覆盖 Bash/Write/Edit/MultiEdit，脚本以 exit 2 阻断，stdout/stderr 回灌给 Agent 纠偏。详见 .vibe/hooks/pre-tool-use.sh",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .vibe/hooks/pre-tool-use.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
